@@ -37,7 +37,7 @@ client.on("messageCreate", (message) => {
   const args = message.content.slice(prefix.length).trim().split(/ +/);
   const command = args.shift().toLowerCase();
 
-  // 🟩 LEVEL UP COMMAND
+  // level up command
   if (command === "levelup") {
     if (!message.member.permissions.has("ManageGuild")) {
       return message.reply("You don't have permission to use this command.");
@@ -57,7 +57,7 @@ client.on("messageCreate", (message) => {
     message.channel.send(`${user.username} has been leveled up to **${levels[user.id]}**!`);
   }
 
-  // 🟥 LEVEL DOWN COMMAND
+  // level down commandd
   else if (command === "leveldown") {
     if (!message.member.permissions.has("ManageGuild")) {
       return message.reply("You don't have permission to use this command.");
@@ -71,34 +71,50 @@ client.on("messageCreate", (message) => {
     }
 
     if (!levels[user.id]) levels[user.id] = 0;
-    levels[user.id] = Math.max(0, levels[user.id] - amount); // preventing going below 0
+    levels[user.id] = Math.max(0, levels[user.id] - amount);
 
     saveLevels();
-    message.channel.send(`⬇${user.username} has been leveled down to **${levels[user.id]}**.`);
+    message.channel.send(`${user.username} has been leveled down to **${levels[user.id]}**.`);
   }
 
-  // 🧾 CHECK LEVEL COMMAND
+  // check level command
   else if (command === "level") {
     const user = message.mentions.users.first() || message.author;
     const userLevel = levels[user.id] || 0;
     message.channel.send(`${user.username} is currently level **${userLevel}**.`);
   }
 
-  // 🏆 LEADERBOARD COMMAND
-  else if (command === "leaderboard") {
-    const sorted = Object.entries(levels)
-      .sort(([, a], [, b]) => b - a)
-      .slice(0, 5);
+  // check lb command
+  else if (command === "lb") {
+    const { EmbedBuilder } = require("discord.js");
 
-    if (sorted.length === 0) return message.channel.send("No level data yet!");
+    if (Object.keys(levels).length === 0) {
+      return message.channel.send("No level data found yet!");
+    }
 
-    let reply = "🏆 **Top 5 Leaderboard** 🏆\n";
+    const sorted = Object.entries(levels).sort(([, a], [, b]) => b - a);
+
+    // formatting string
+    let desc = "";
     for (let i = 0; i < sorted.length; i++) {
       const [id, level] = sorted[i];
       const user = message.guild.members.cache.get(id);
-      reply += `\n**${i + 1}.** ${user ? user.user.username : "Unknown User"} — Level ${level}`;
+      const name = user ? user.user.username : "Unknown User";
+      desc += `**${i + 1}.** ${name} — Level ${level}\n`;
     }
-    message.channel.send(reply);
+
+    if (desc.length > 2048) {
+      desc = desc.substring(0, 2000) + "\n... (too many entries to display)";
+    }
+
+    const embed = new EmbedBuilder()
+      .setColor("#d522e6")
+      .setTitle("Levelboard")
+      .setDescription(desc)
+      .setFooter({ text: `Total users: ${Object.keys(levels).length}` })
+      .setTimestamp();
+
+    message.channel.send({ embeds: [embed] });
   }
 });
 
